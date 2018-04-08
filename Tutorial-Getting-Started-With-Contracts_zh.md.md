@@ -1,24 +1,19 @@
-## EOSIO Developer Tutorial
+## EOSIO开发教程
+本教程的目的是演示如何设置一个本地区块链，可以用来试验智能合约。本教程的第一部分将关注以下内容：
 
-The purpose of this tutorial is to demonstrate how to setup a local blockchain 
-that can be used to experiment with smart contracts. The first part of this
-tutorial will focus on:
+1. 启动节点
+2. 创建钱包
+3. 创建账户
+4. 部署智能合约
+5. 与智能合约交互
 
-1. Starting a Node
-2. Creating a Wallet
-3. Creating Accounts
-4. Deploying Contracts
-5. Interacting with Contracts
+本教程的第二部分将介绍如何创建和部署自己的智能合约。
 
-The second part of this tutorial will walk you through creating and deploying
-your own contracts.
+本教程假设您已经安装了 EOSIO，而 `nodeos` 和 `cleos` 在您的路径中。
 
-This tutorial assumes that you have installed EOSIO and that `nodeos` and 
-`cleos` are in your path. 
+## 开始一个单节点区块链
 
-## Starting a Private Blockchain
-
-You can start your own single-node blockchain with this single command:
+仅一行代码就可以开启单节点区块链:
 
 ```
 $ nodeos -e -p eosio --plugin eosio::wallet_api_plugin --plugin eosio::chain_api_plugin --plugin eosio::account_history_api_plugin 
@@ -28,23 +23,22 @@ eosio generated block 5e527ee2... #101528 @ 2018-04-01T14:24:58.500 with 0 trxs
 
 ```
 
-This command sets many flags and loads some optional plugins which we will need for the rest of this tutorial. Assuming everything worked properly, you should see a block generation message every 0.5 seconds.  
+这个命令设置了很多标记并加载了一些可选的插件，这是我们接下来的教程所需要的。假设一切正常，您应该每0.5秒就看到一个块生成消息。
 
 ```
 eosio generated block 046b9984... #101527 @ 2018-04-01T14:24:58.000 with 0 trxs
 ```
 
-This means your local blockchain is live, producing blocks, and ready to be used.
-
-For more information about the arguments to `nodeos` you can use:
+这意味着您的本地区块链是实时的，生成块，并准备使用。
+有关 `nodeos` 参数的更多信息，请使用：
 
 ```
 nodeos --help
 ```
 
-## Creating a Wallet
+## 创建一个钱包
 
-A wallet is a repository of private keys necessary to authorize actions on the blockchain.  These keys are stored on disk encrypted using a password generated for you.  This password should be stored in a secure password manager.
+钱包是在区块链上授权操作所需的私有密钥的存储库。这些密钥存储在磁盘上，为您生成的密码进行加密。这个密码应该存储在一个安全的密码管理器中。
 
 ```
 $ cleos wallet create
@@ -54,43 +48,43 @@ Without password imported keys will not be retrievable.
 "PW5JuBXoXJ8JHiCTXfXcYuJabjF9f9UNNqHJjqDVY7igVffe3pXub"
 ```
 
-For the purpose of this simple development environment, your wallet is being managed by your local `nodeos` via the `eosio::wallet_api_plugin` we enabled when we started `nodeos`.  Any time you restart `nodeos` you will have to unlock your wallet before you can use the keys within.
+为了这个简单的开发环境，您的钱包是由您的本地 `nodeos` 通过 `eosio::wallet_api_plugin` 管理的，我们在启动 `nodeos` 时启用了它。当你重启 `nodeos` 时，你必须先解锁你的钱包，然后才能使用钥匙。
 
 ```
 $ cleos wallet unlock --password PW5JuBXoXJ8JHiCTXfXcYuJabjF9f9UNNqHJjqDVY7igVffe3pXub
 Unlocked: default
 ```
 
-It is generally not secure to use your password directly on the commandline where it gets logged to your bash history, so you can also unlock in interactive mode:
+在命令行上直接使用密码是不安全的，因为它会被记录到您的 `bash$ history` 中，所以您也可以在交互模式下解锁：
 
 ```
 $ cleos wallet unlock
 password:
 ```
 
-For security purposes it is generally best to leave your wallet locked when you are not using it.  To lock your wallet without shutting down `nodeos` you can do:
+出于安全考虑，当你不使用时，通常最好把钱包锁起来。在不关机的情况下锁定你的钱包，你可以这样做：
 
 ```
 $ cleos wallet lock
 Locked: default
 ```
 
-You will need your wallet unlocked for the rest of this tutorial.
+在本教程的剩余部分中，您将需要解锁您的钱包。
 
-All new blockchains start out with a master key for the sole initial account, `eosio`. To interact with the blockchain you will need to import this initial account's private key into your wallet.
+所有新的区块链从一个主键开始，这是唯一的初始账户 `eosio`。要与区块链交互，您需要将这个初始帐户的私钥导入到您的钱包中。
 
-Import the master key for the `eosio` account into your wallet.  The master key can be found in the `config.ini` file in the config folder for `nodeos`.  In this example, the default config folder is used.  On Linux systems, this will be in `~/.local/share/eosio/nodeos/config` and on MacOS, this will be in `~/Library/Application Support/eosio/nodeos/config`.
+将 `eosio` 帐户的主键导入到您的钱包中。主键可以在配置中找到。为 `nodeos` 配置文件夹中的 ini 文件。在本例中，使用了默认的配置文件夹。在 Linux 系统上，绝对地址为 `~/.local/share/eosio/nodeos/config`，在 Mac OS 上，绝对地址为 `~/Library/Application Support/eosio/nodeos/config`。
 
 ```
 $ cleos wallet import 5KQwrPbwdL6PhXujxW37FSSQZ1JiwsST4cqQzDeyXtP79zkvFD3
 imported private key for: EOS6MRyAjQq8ud7hVNYcfnVPJqcVpscN5So8BhtHuGYqET5GDW5CV
 ```
 
-## Load the Bios Contract
+## 加载 Bios 合约
 
-Now that we have a wallet with the key for the `eosio` account loaded, we can set a default system contract.  For the purposes of development, the default `eosio.bios` contract can be used.  This contract enables you to have direct control over the resource allocation of other accounts and to access other privileged API calls. In a public blockchain, this contract will manage the staking and unstaking of tokens to reserve bandwidth for CPU and network activity, and memory for contracts. 
+既然我们已经有了一个带有 eosio 账户密钥的钱包，我们可以设置一个默认的系统合约。为了开发的目的，默认的 eosio。可以使用 bios 智能合约。该合约使您能够直接控制其他帐户的资源分配，并访问其他特权API调用。在公共区块链中，该合约将管理令牌的 staking 和 unstaking，以保留 CPU 和网络活动的带宽，以及合约的内存。
 
-The `eosio.bios` contract can be found in the `contracts/eosio.bios` folder of your EOSIO source code.  The command sequence below assumes it is being executed from the root of the EOSIO source, but you can execute it from anywhere by specifying the full path to `${EOSIO_SOURCE}/build/contracts/eosio.bios`.
+`eosio.bios` 合约 可以在 `contracts/eosio.bios` EOSIO 源码目录下发现。默认是从源码位置执行，当然你也可以指定执行 `${EOSIO_SOURCE}/build/contracts/eosio.bios`。
 
 ```
 $ cleos set contract eosio build/contracts/eosio.bios -p eosio
@@ -102,11 +96,9 @@ executed transaction: 414cf0dc7740d22474992779b2416b0eabdbc91522c16521307dd68205
 #         eosio <= eosio::setabi                {"account":"eosio","abi":{"types":[],"structs":[{"name":"set_account_limits","base":"","fields":[{"n...
 ```
 
-The result of this command sequence is that `cleos` generated a transaction with two actions, `eosio::setcode` and `eosio::setabi`.  
-
-The code defines how the contract runs and the abi describes how to convert between binary and json representations of the arguments.  While an abi is technically optional, all of the EOSIO tooling depends upon it for ease of use.  
-
-Any time you execute a transaction you will see output like:
+这个命令序列的结果是，cleos 生成了一个带有两个动作的事务，`eosio::setcode` 和 `eosio::setabi`。
+代码定义了合约的运行方式，abi 描述了如何在参数的二进制和 json 表示之间进行转换。虽然 abi 在技术上是可选的，但是所有的 EOSIO 工具都依赖于它的易用性。
+当您执行事务时，您将看到如下输出：
 
 ```
 executed transaction: 414cf0dc7740d22474992779b2416b0eabdbc91522c16521307dd682051af083  4068 bytes  10000 cycles
@@ -114,22 +106,20 @@ executed transaction: 414cf0dc7740d22474992779b2416b0eabdbc91522c16521307dd68205
 #         eosio <= eosio::setabi                {"account":"eosio","abi":{"types":[],"structs":[{"name":"set_account_limits","base":"","fields":[{"n...
 ```
 
-This can be read as: The action `setcode` as defined by `eosio` was executed by `eosio` contract with `{args...}`.
+可以被理解为：这个被 `eosio` 定义的动作 `setcode` 被 `eosio` 合约携带一些参数执行了。
 
 ```
 #         ${executor} <= ${contract}:${action} ${args...}
 > console output from this execution, if any
 ```
 
-As we will see in a bit, actions can be processed by more than one contract.
+正如我们将会看到的，操作可以通过多个合约来处理。
+这个调用的最后一个参数是 `-p eosio`。这告诉 cleos 用 eosio 帐户的活动权限来签署此操作，即，使用我们之前导入的eosio帐户的私钥签署该操作。
 
-The last argument to this call was `-p eosio`.  This tells `cleos` to sign this action with the active authority of the `eosio` account, i.e., to sign the action using the private key for the `eosio` account that we imported earlier. 
+## 创建账户
 
-## Create an Account
-
-Now that we have setup the basic system contract, we can start to create our own accounts.  We will create two accounts, `user` and `tester`, and we will need to associate a key with each account.  In this example, the same key will be used for both accounts.
-
-To do this we first generate a key for the accounts. 
+现在我们已经建立了基本的系统契约，我们可以开始创建我们自己的帐户。我们将创建两个帐户，用户和测试人员，我们需要将一个键与每个帐户关联。在本例中，两个帐户都使用相同的密钥。
+为此，我们首先为帐户生成一个密钥。
 
 ```
 $ cleos create key
@@ -137,20 +127,18 @@ Private key: 5Jmsawgsp1tQ3GD6JyGCwy1dcvqKZgX6ugMVMdjirx85iv5VyPR
 Public key: EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4
 ```
 
-Then we import this key into our wallet:
+然后我们把密钥导入我们的钱包：
 
 ```
 $ cleos wallet import 5Jmsawgsp1tQ3GD6JyGCwy1dcvqKZgX6ugMVMdjirx85iv5VyPR
 imported private key for: EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4
 ```
 
-**NOTE:** Be sure to use the actual key value generated by the `cleos` command and not the one shown in the example above!
+**注意：** 确保使用cleos命令生成的实际键值，而不是上面示例中所示的键值！密钥不会自动添加到钱包中，因此跳过这一步可能会导致对您的帐户失去控制。
 
-Keys are not automatically added to a wallet, so skipping this step could result in losing control of your account.
+## 创建两个用户帐户
 
-## Create Two User Accounts
-
-Next we will create two accounts, `user` and `tester`, using the key we created and imported above.
+接下来，我们将创建两个帐户，`user` 和 `tester`，使用我们在上面创建和导入的密钥。
 
 ```
 $ cleos create account eosio user EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4 EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4
@@ -162,9 +150,9 @@ executed transaction: 414cf0dc7740d22474992779b2416b0eabdbc91522c16521307dd68205
 #         eosio <= eosio::newaccount            {"creator":"eosio","name":"tester","owner":{"threshold":1,"keys":[{"key":"EOS7ijWCBmoXBi3CgtK7DJxentZZ...
 ```
 
-**NOTE:** The `create account` subcommand requires two keys, one for the OwnerKey (which in a production environment should be kept highly secure) and one for the ActiveKey.  In this tutorial example, the same key is used for both.
+**注意：** `create account` 命令需要两个密钥，一个用于OwnerKey(在生产环境中应该保持高度安全)，另一个用于ActiveKey。在本教程示例中，两者都使用相同的密钥。
 
-Because we are using the `eosio::account_history_api_plugin` we can query all accounts that are controlled by our key:
+因为我们在启动节点时配置了该插件 `eosio::account_history_api_plugin`，我们可以查询所有由我们的密钥控制的帐户：
 
 ```
 $ cleos get accounts EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4
@@ -176,18 +164,17 @@ $ cleos get accounts EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4
 }
 ```
 
-## Create Token Contract
+## 创建 token 智能合约
 
-At this stage the blockchain doesn't do much, so let's deploy the `eosio.token` contract.  This contract enables the creation of many different tokens all running on the same contract but potentially managed by different users. 
-
-Before we can deploy the token contract we must create an account to deploy it to.
+在这个阶段区块链没有做太多，所以让我们部署 `eosio.token`。该合约允许在同一合约上创建许多不同的 `token`，由不同的用户管理。
+在部署 token 合约之前，我们必须创建一个帐户来部署它。
 
 ```
 $ cleos create account eosio eosio.token  EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4 EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4
 ...
 ```
 
-Then we can deploy the contract which can be found in `${EOSIO_SOURCE}/build/contracts/eosio.token`
+在该目录下可以找到合约：`${EOSIO_SOURCE}/build/contracts/eosio.token`。
 
 ```
 $ cleos set contract eosio.token build/contracts/eosio.token -p eosio.token
@@ -199,9 +186,9 @@ executed transaction: 528bdbce1181dc5fd72a24e4181e6587dace8ab43b2d7ac9b22b201799
 #         eosio <= eosio::setabi                {"account":"eosio.token","abi":{"types":[],"structs":[{"name":"transfer","base":"","fields":[{"name"...
 ```
 
-### Create the EOS Token
+### 创建 EOS Token
 
-You can view the interface to `eosio.token` as defined by `contracts/eosio.token/eosio.token.hpp`:
+你可以查看相关 `eosio.token` 的接口，定义在 `contracts/eosio.token/eosio.token.hpp` 中：
 
 ```
    void create( account_name issuer,
@@ -219,9 +206,9 @@ You can view the interface to `eosio.token` as defined by `contracts/eosio.token
                   string       memo );
 ```
 
-To create a new token we must call the `create(...)` action with the proper arguments. This command will use the symbol of the maximum supply to uniquely identify this token from other tokens. The issuer will be the one with authority to call issue and or perform other actions such as freezing, recalling, and whitelisting of owners.
+为了创建一个新的令牌，我们必须用正确的参数调用 `create(…)` 动作。这个命令将使用最大供应的符号来唯一地从其他令牌标识这个令牌。发行者将是有权要求发行或执行其他行为的人，如冻结、召回和白名单所有者。
 
-The concise way to call this method, using positional arguments:
+使用位置参数（数组，按照参数顺序传入）来调用此方法的简明方法：
 
 ```
 $ cleos push action eosio.token create '[ "eosio", "1000000000.0000 EOS", 0, 0, 0]' -p eosio.token
@@ -229,7 +216,7 @@ executed transaction: 0e49a421f6e75f4c5e09dd738a02d3f51bd18a0cf31894f68d335cd70d
 #   eosio.token <= eosio.token::create          {"issuer":"eosio","maximum_supply":"1000000000.0000 EOS","can_freeze":0,"can_recall":0,"can_whitelis...
 ```
 
-Alternatively, a more verbose way to call this method, using named arguments:
+或者，更详细的方法（ Key:value 形式）调用此方法：
 
 ```
 $ cleos push action eosio.token create '{"issuer":"eosio", "maximum_supply":"1000000000.0000 EOS", "can_freeze":0, "can_recall":0, "can_whitelist":0}' -p eosio.token
@@ -237,15 +224,13 @@ executed transaction: 0e49a421f6e75f4c5e09dd738a02d3f51bd18a0cf31894f68d335cd70d
 #   eosio.token <= eosio.token::create          {"issuer":"eosio","maximum_supply":"1000000000.0000 EOS","can_freeze":0,"can_recall":0,"can_whitelis...
 ```
 
-This command created a new token `EOS` with a pecision of 4 decimials and a maximum supply of 1000000000.0000 EOS. 
+这个命令创建了一个新的 `EOS` token，4位小数点，总计 1000000000.0000 EOS。
 
-In order to create this token we required the permission of the `eosio.token` contract because it "owns" the symbol namespace (e.g. "EOS"). Future versions of this contract may allow other parties to buy symbol names automatically.  For this reason we must pass `-p eosio.token` to authorize this call.
+为了创建这个 token，我们需要 eosio 的许可。`eos.token`，因为它 “拥有” 符号名称空间 (例如: “EOS” )。本合同的未来版本可能允许其他各方自动购买符号名称。因此我们必须通过 `-p eosio.Token` 授权此调用。
 
-### Issue Tokens to Account "User"
+### 向帐户 `User` 发出 tokens
 
-Now that we have created the token, the issuer can issue new tokens to the account `user` we created earlier. 
-
-We will use the positional calling convention (vs named args).
+现在我们已经创建了 tokens，发行者可以向我们之前创建的帐户用户发出新的 tokens。我们将使用位置调用约定(vs命名的args)：
 
 ```
 $ cleos push action eosio.token issue '[ "user", "100.0000 EOS", "memo" ]' -p eosio
@@ -258,11 +243,9 @@ executed transaction: 822a607a9196112831ecc2dc14ffb1722634f1749f3ac18b73ffacd411
 #          user <= eosio.token::transfer        {"from":"eosio","to":"user","quantity":"100.0000 EOS","memo":"memo"}
 ```
 
-This time the output contains several different actions:  one issue and three transfers.  While the only action we signed was `issue`, the `issue` action performed an "inline transfer" and the "inline transfer" notified the sender and receiver accounts.  The output indicates all of the action handlers that were called, the order they were called in, and whether or not any output was generated by the action.
+这一次输出包含几种不同的操作:  一次发放与三次交易.  虽然我们签署的唯一行是 `发放 (issue)`, `发放` 行动执行了两次 `内联转移` 通知发件人和接收者帐户。输出指示所有被调用的操作处理程序，调用它们的顺序，以及操作是否生成任何输出。
 
-Technically, the `eosio.token` contract could have skipped the `inline transfer` and opted to just modify the balances directly.  However, in this case, the `eosio.token` contract is following our token convention that requires that all account balances be derivable by the sum of the transfer actions that reference them.  It also requires that the sender and receiver of funds be notified so they can automate handling deposits and withdrawals. 
-
-If you want to see the actual transaction that was broadcast, you can use the `-d -j` options to indicate "don't broadcast" and "return transaction as json".
+从技术上讲，`eosio.token` 可以跳过内联传输，并选择直接修改余额。然而，在这种情况下，`eosio.token` 遵循我们的令牌约定，要求所有帐户余额都可以通过引用它们的传输操作的和来派生。它还要求通知资金的发件人和接收者，以便他们能够自动处理存款和取款。如果您希望看到广播的实际事务，您可以使用 `-d -j` 选项表示 `不广播` 和 `返回事务为json`。
 
 ```
 $ cleos push action eosio.token issue '["user", "100.0000 EOS", "memo"]' -p eosio -d -j
@@ -293,9 +276,9 @@ $ cleos push action eosio.token issue '["user", "100.0000 EOS", "memo"]' -p eosi
 }
 ```
 
-### Transfer Tokens to Account "Tester"
+### 转义 Tokens 给 "Tester"
 
-Now that account `user` has tokens, we will transfer some to account `tester`.  We indicate that `user` authorized this action using the permission argument `-p user`.
+既然帐户 `user` 已经有了令牌，我们将把一些帐户转到 `tester` 账户下。我们指示用户使用权限参数 `-p user` 授权此操作。
 
 ```
 $ cleos push action eosio.token transfer '[ "user", "tester", "25.0000 EOS", "m" ]' -p user
@@ -308,7 +291,7 @@ executed transaction: 06d0a99652c11637230d08a207520bf38066b8817ef7cafaab2f0344aa
 
 ## Hello World Contract
 
-We will now create our first "hello world" contract.  Create a new folder called "hello", cd into the folder, then create a file "hello.cpp" with the following contents:
+我们将创建我们的第一个 `hello world` 智能合约。创建一个名为 `hello` 的新文件夹，`cd` 进入文件夹，然后创建一个文件 `hello.cpp`，输入以下内容（这里请使用最新的master分支）:
 
 #### hello/hello.cpp
 
@@ -330,22 +313,22 @@ class hello : public eosio::contract {
 EOSIO_ABI( hello, (hi) )
 ```
 
-You can compile your code to web assmebly (.wast) as follows:
+您可以将代码编译成 web assmebly (.wast)：
 
 ```
 $ eosiocpp -o hello.wast hello.cpp
 ```
 
-**NOTE:**  The compiler might generate warnings.  These can be safely ignored.
+**注意：**  编译器可能会生成警告。这些可以被安全地忽略。
 
-Now generate the abi:
+现在生成 abi 文件：
 
 ```
 $ eosiocpp -g hello.abi hello.cpp
 Generated hello.abi
 ```
 
-Create an account and upload the contract:
+创建帐户并上传智能合约：
 
 ```
 $ cleos create account eosio hello.code EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4 EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4
@@ -354,7 +337,7 @@ $ cleos set contract hello.code ../hello -p hello.code
 ...
 ```
 
-Now we can run the contract:
+现在我们可以运行智能合约了：
 
 ```
 $ cleos push action hello.code hi '["user"]' -p user
@@ -363,7 +346,7 @@ executed transaction: 4c10c1426c16b1656e802f3302677594731b380b18a44851d38e8b5275
 >> Hello, user
 ```
 
-At this time the contract allows anyone to authorize it, we could also say:
+此时智能合约允许任何人授权，我们也可以说：
 
 ```
 $ cleos push action hello.code hi '["user"]' -p tester
@@ -372,9 +355,8 @@ executed transaction: 28d92256c8ffd8b0255be324e4596b7c745f50f85722d0c4400471bc18
 >> Hello, user
 ```
 
-In this case tester is the one who authorized it and user is just an argument.  If we want our contact to authenticate the user we are saying "hi" to, then we need to modify the contract to require authentication.
-
-Modify the hi() function in hello.cpp as follows:
+在这种情况下，`tester` 是授权它的人，而用户只是一个参数。如果我们想要我们的联系人对我们所说的 `hi` 用户进行身份验证，那么我们需要修改智能合约来要求认证。
+在 `hello.cpp` 中修改 `hi()` 函数。cpp如下：
 
 ```
 void hi( account_name user ) {
@@ -383,9 +365,8 @@ void hi( account_name user ) {
 }
 ```
 
-Repeat the steps to compile the wast file and generate the abi, then set the contract again to deploy the update.
-
-Now if we attempt to mismatch the user and the authority, the contract will throw an error:
+重复上述步骤来编译 wast 文件并生成 abi，然后再次设置该契约来部署更新。
+现在，如果我们试图不匹配用户和权限，智能合约会抛出一个错误:
 
 ```
 $ cleos push action hello.code hi '["tester"]' -p user
@@ -396,7 +377,7 @@ Error Details:
 missing authority of tester
 ```
 
-We can fix this by giving the permission of tester:
+我们可以通过赋予 `tester` 的权限可来解决这个问题：
 
 ```
 $ cleos push action hello.code hi '["tester"]' -p tester
@@ -405,9 +386,9 @@ executed transaction: 235bd766c2097f4a698cfb948eb2e709532df8d18458b92c9c6aae74ed
 >> Hello, tester
 ```
 
-## Deploy Exchange Contract
+## 部署交易合约
 
-Similar to the examples shown above, we can deploy the exchange contract.  It is assumed this is being run from the root of the EOSIO source.
+与上面的例子类似，我们可以部署交易合约。假设这是从 EOSIO 源的根运行的。
 
 ```
 $ cleos create account eosio exchange  EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4 EOS7ijWCBmoXBi3CgtK7DJxentZZeTkeUnaSDvyro9dq7Sd1C3dC4
@@ -423,3 +404,4 @@ executed transaction: 5a63b4de8a1da415590778f163c5ed26dc164c960185b20fd834c297cf
 #         eosio <= eosio::setabi                {"account":"exchange","abi":{"types":[{"new_type_name":"account_name","type":"name"}],"structs":[{"n...
 ```
 
+中文译本，2018-04-09，如有问题请 Issue。
